@@ -1,0 +1,56 @@
+name: build-flzma2
+
+on:
+  workflow_dispatch:
+
+jobs:
+  apply-patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Apply patch
+        run: |
+          [ -f flzma2-zstd-mt.patch ] || exit 0
+          git apply flzma2-zstd-mt.patch
+          rm flzma2-zstd-mt.patch
+      - name: Community Edition fixes from README
+        run: |
+          sed -i 's/;VCLStyle-Stellar-2.0;VCLStyle-Zircon-2.0//' getit.bat
+          sed -i 's/;Stellar|VCLSTYLE|[^;<]*//; s/;Zircon|VCLSTYLE|[^;<]*//' Projects/SetupCustomStyle.dproj
+          sed -i 's/Windows11 Modern Dark|VCLSTYLE|$(BDSCOMMONDIR)\\Styles\\Windows11_Modern_Dark.vsf/Windows Modern Dark SE|VCLSTYLE|$(BDSCOMMONDIR)\\Styles\\Windows_Modern_Dark_SE.vsf/g' Projects/ISIDE.dproj Projects/SetupCustomStyle.dproj
+      - name: Commit
+        run: |
+          git diff --quiet && [ -z "$(git status --porcelain)" ] && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Fast-LZMA2, zstd 21/22 threads, Community Edition fixes"
+          git push
+
+  dll:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            name: isflzma2-x64
+          - arch: x86
+            name: isflzma2
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: conor42/fast-lzma2
+          ref: 967306d39daacf9a14ad923c86fa7f9c4552b59b
+      - name: Compile
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS=%%i"
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.arch }}
+          mkdir out
+          cl /nologo /O2 /MT /LD /DFL2_DLL_EXPORT=1 *.c /Fe:out\${{ matrix.name }}.dll
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.name }}
+          path: out/${{ matrix.name }}.dll
