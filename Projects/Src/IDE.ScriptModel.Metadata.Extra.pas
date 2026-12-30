@@ -807,7 +807,7 @@ begin
   CD(SInspectorCategoryCompression, ['Compression', 'CompressionThreads',
     'InternalCompressLevel', 'LZMAAlgorithm', 'LZMABlockSize',
     'LZMADictionarySize', 'LZMAMatchFinder', 'LZMANumBlockThreads',
-    'LZMANumFastBytes', 'LZMAUseSeparateProcess', 'SolidCompression',
+    'LZMANumFastBytes', 'LZMAUseFastLZMA2', 'LZMAUseSeparateProcess', 'SolidCompression',
     'ZstdNumThreads'],
     SetupSection);
 

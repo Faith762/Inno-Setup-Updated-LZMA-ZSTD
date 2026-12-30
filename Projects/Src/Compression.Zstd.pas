@@ -96,6 +96,7 @@ const
 
   ZSTD_c_nbWorkers = 400;
   ZSTD_c_jobSize = 401;
+  ZSTD_c_overlapLog = 402;
 
   ZSTD_reset_session_only = 1;
 
@@ -192,6 +193,10 @@ begin
       Check(ZSTD_CCtx_setParameter(FStrm, ZSTD_c_nbWorkers, Props.NumWorkers));
       if CompressionLevel > 19 then
         Check(ZSTD_CCtx_setParameter(FStrm, ZSTD_c_jobSize, 32 * 1024 * 1024)); { Ensures aborting is quick }
+      { At levels 21 and 22 the default overlap is a full window, which would
+        force the job size up to 64 MB or more. 7 means a quarter of a window. }
+      if CompressionLevel > 20 then
+        Check(ZSTD_CCtx_setParameter(FStrm, ZSTD_c_overlapLog, 7));
     end;
   end;
 end;

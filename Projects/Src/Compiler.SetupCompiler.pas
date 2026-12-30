@@ -34,7 +34,7 @@ uses
   Shared.Struct, Shared.CompilerInt.Struct, Shared.PreprocInt, Shared.SetupMessageIDs,
   Shared.SetupSectionDirectives, Shared.VerInfoFunc, Shared.DebugStruct,
   Compiler.ScriptCompiler, Compiler.StringLists, Compression.LZMACompressor,
-  Compiler.ExeUpdateFunc, Compression.Zstd;
+  Compiler.ExeUpdateFunc, Compression.Zstd, Compression.FastLZMA2;
 
 type
   EISCompileError = class(Exception);
@@ -137,6 +137,7 @@ type
     InternalCompressLevel, CompressLevel: Integer;
     InternalCompressProps, CompressProps: TLZMACompressorProps;
     ZstdCompressProps: TZstdCompressorProps;
+    UseFastLZMA2: Boolean;
     UseSolidCompression: Boolean;
     ArchiveExtraction, MinArchiveExtraction: TArchiveExtraction;
     DontMergeDuplicateFiles: Boolean;
@@ -252,6 +253,7 @@ type
     procedure InitPreprocessor;
     procedure InitZipDLL;
     procedure InitZstdDLL;
+    procedure InitFastLZMA2DLL;
     procedure PopulateLanguageEntryData;
     procedure ProcessMinVersionParameter(const ParamValue: TParamValue;
       var AMinVersion: TSetupVersionData);
@@ -384,7 +386,8 @@ type
   end;
 
 var
-  ZipInitialized, BzipInitialized, LZMAInitialized, ZstdInitialized: Boolean;
+  ZipInitialized, BzipInitialized, LZMAInitialized, ZstdInitialized,
+  FastLZMA2Initialized: Boolean;
   PreprocessorInitialized: Boolean;
   PreprocessScriptProc: TPreprocessScriptProc;
 
@@ -702,6 +705,11 @@ end;
 procedure TSetupCompiler.InitZstdDLL;
 begin
   InitCompressionDLL(CompilerDir, 'zstd', True, ZstdInitialized, ZstdInitCompressFunctions);
+end;
+
+procedure TSetupCompiler.InitFastLZMA2DLL;
+begin
+  InitCompressionDLL(CompilerDir, 'flzma2', False, FastLZMA2Initialized, FastLZMA2InitCompressFunctions);
 end;
 
 function TSetupCompiler.GetBytesCompressedSoFar: Int64;
@@ -3240,6 +3248,9 @@ begin
       end;
     ssLZMANumFastBytes: begin
         CompressProps.NumFastBytes := StrToIntRange(Value, 5, 273);
+      end;
+    ssLZMAUseFastLZMA2: begin
+        UseFastLZMA2 := StrToBool(Value);
       end;
     ssLZMAUseSeparateProcess: begin
         {$IFDEF SUPPORTLZMAEXE}
@@ -7713,7 +7724,11 @@ var
               Result := TLZMACompressor;
             end;
           cmLZMA2: begin
-              Result := TLZMA2Compressor;
+              if UseFastLZMA2 then begin
+                InitFastLZMA2DLL;
+                Result := TFastLZMA2Compressor;
+              end else
+                Result := TLZMA2Compressor;
             end;
           cmZstd: begin
               InitZstdDLL;
@@ -8413,6 +8428,7 @@ begin
     InternalCompressProps := TLZMACompressorProps.Create;
     CompressProps := TLZMACompressorProps.Create;
     ZstdCompressProps := TZstdCompressorProps.Create;
+    UseFastLZMA2 := False;
     GetActiveProcessorGroupCountFunc := GetProcAddress(GetModuleHandle(kernel32),
       'GetActiveProcessorGroupCount');
     if Assigned(GetActiveProcessorGroupCountFunc) then begin
@@ -8492,13 +8508,6 @@ begin
     CallIdleProc;
 
     { Verify settings set in [Setup] section }
-    if CompressMethod = cmZstd then begin
-      if (ZstdCompressProps.NumWorkers <> 0) and (CompressLevel > 20) then begin
-        { Not allowed because aborting takes too long }
-        SetLineToSetupDirective(ssZstdNumThreads);
-        AbortCompile(SCompilerMustNotUseZstdNumThreads);
-      end;
-    end;
     if SetupDirectiveLines[ssUseSetupLdr] = 0 then begin
       if SetupArchitecture = sa32bit then
         SetupLdrArchitecture := sla32bit

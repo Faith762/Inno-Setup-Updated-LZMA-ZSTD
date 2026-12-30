@@ -95,6 +95,7 @@ type
     ssLZMAMatchFinder,
     ssLZMANumBlockThreads,
     ssLZMANumFastBytes,
+    ssLZMAUseFastLZMA2,
     ssLZMAUseSeparateProcess,
     ssMergeDuplicateFiles,
     ssMessagesFile,

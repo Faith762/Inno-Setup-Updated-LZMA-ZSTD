@@ -243,7 +243,7 @@ procedure InitializeSectionMetadata;
       ssAlwaysUsePersonalGroup, ssChangesAssociations, ssChangesEnvironment,
       ssDisableFinishedPage, ssDisableReadyMemo, ssDisableReadyPage, ssDiskSpanning,
       ssDontMergeDuplicateFiles, ssEnableDirDoesntExistWarning, ssEncryption,
-      ssLZMAUseSeparateProcess, ssSetupLogging, ssShowTasksTreeLines,
+      ssLZMAUseFastLZMA2, ssLZMAUseSeparateProcess, ssSetupLogging, ssShowTasksTreeLines,
       ssSignToolRunMinimized, ssSolidCompression, ssUninstallLogging,
       ssUninstallRestartComputer, ssUserInfoPage];
 

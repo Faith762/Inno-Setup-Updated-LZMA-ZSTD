@@ -1137,6 +1137,7 @@ Besides space separated lists, you may also use boolean expressions containing c
 <li><link topic="setup_lzmamatchfinder">LZMAMatchFinder</link></li>
 <li><link topic="setup_lzmanumblockthreads">LZMANumBlockThreads</link></li>
 <li><link topic="setup_lzmanumfastbytes">LZMANumFastBytes</link></li>
+<li><link topic="setup_lzmausefastlzma2">LZMAUseFastLZMA2</link></li>
 <li><link topic="setup_lzmauseseparateprocess">LZMAUseSeparateProcess</link></li>
 <li><link topic="setup_solidcompression">SolidCompression</link></li>
 <li><link topic="setup_zstdnumthreads">ZstdNumThreads</link></li>
@@ -7438,7 +7439,7 @@ Or, a boolean expression containing <link topic="archidentifiers">architecture i
 <indent><p><tt>ZstdNumThreads</tt> &times; (<link topic="setup_compression">Normal memory usage</link> + (job size &times; 2)) + (job size &times; 4)</p></indent>
 <p>The job size is 2 MB at level 1, 4 MB at level 2, 8 MB at levels 3-8, 16 MB at levels 9-16, and 32 MB at levels 17-20. At level 20, the compiler lowers the zstd compressor's default job size from 128 MB to 32 MB. This reduces memory use and allows compression to be aborted in a timely manner.</p>
 <p>Dividing the data into multiple jobs has almost no effect on the compression ratio, as consecutive jobs overlap and the compressor can still find nearby matches across job boundaries.</p>
-<p>Setting this directive to <tt>2</tt> or higher is not supported at <link topic="setup_compression">compression levels</link> 21 and 22, because at those levels compression cannot be aborted in a timely manner.</p>
+<p>At <link topic="setup_compression">compression levels</link> 21 and 22, the compiler reduces the overlap between jobs to keep aborting responsive, which can slightly reduce the compression ratio. Memory use at these levels is very high.</p>
 </body>
 </setuptopic>
 
@@ -7448,6 +7449,15 @@ Or, a boolean expression containing <link topic="archidentifiers">architecture i
 <tt>32</tt> otherwise</setupdefault>
 <body>
 <p>Controls number of fast bytes used by the LZMA and LZMA2 compressors. A larger number of fast bytes can provide a better compression ratio at the expense of compression speed.</p>
+</body>
+</setuptopic>
+
+<setuptopic directive="LZMAUseFastLZMA2">
+<setupvalid><link topic="yesnonotes"><tt>yes</tt> or <tt>no</tt></link></setupvalid>
+<setupdefault><tt>no</tt></setupdefault>
+<body>
+<p>If set to <tt>yes</tt> and <link topic="setup_compression">Compression</link> is set to <tt>lzma2</tt>, the compiler uses the Fast-LZMA2 compressor. It is usually much faster at a slightly lower compression ratio. The output is standard LZMA2 data, so Setup is unchanged. Requires <tt>isflzma2.dll</tt> (or <tt>isflzma2-x64.dll</tt>) in the compiler directory.</p>
+<p>Of the other LZMA directives, only <tt>LZMADictionarySize</tt> applies (minimum 1 MB). <tt>CompressionThreads=1</tt> limits it to one thread.</p>
 </body>
 </setuptopic>
 
